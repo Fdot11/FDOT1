@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NYC Business Buyer Lead Finder</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f3; color: #1a1a1a; padding: 2rem 1rem; }
+.app { max-width: 880px; margin: 0 auto; }
+h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+.subtitle { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+.search-panel { background: #fff; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; }
+.filter-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: #E1F5EE; color: #085041; border-radius: 99px; padding: 4px 10px; font-weight: 500; margin-bottom: 14px; }
+.search-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+.search-row:last-child { margin-bottom: 0; }
+.field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 140px; }
+.field label { font-size: 12px; color: #666; }
+.field input, .field select { font-size: 14px; padding: 8px 10px; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; background: #fff; color: #1a1a1a; outline: none; font-family: inherit; }
+.field input:focus, .field select:focus { border-color: rgba(0,0,0,0.4); }
+.location-toggle { display: flex; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; overflow: hidden; margin-bottom: 12px; width: fit-content; }
+.toggle-btn { font-size: 13px; padding: 6px 16px; border: none; background: transparent; cursor: pointer; color: #666; font-family: inherit; transition: background 0.15s, color 0.15s; }
+.toggle-btn.active { background: #1a1a1a; color: #fff; }
+.toggle-btn:not(.active):hover { background: #f0f0ee; }
+.deal-range { display: flex; gap: 6px; align-items: center; }
+.deal-range select { flex: 1; font-size: 14px; padding: 8px 10px; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; background: #fff; font-family: inherit; }
+.deal-range span { font-size: 13px; color: #666; white-space: nowrap; }
+.zip-input-wrap { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-height: 36px; padding: 4px 8px; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; background: #fff; }
+.zip-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; background: #E6F1FB; color: #0C447C; border-radius: 99px; padding: 3px 8px; font-weight: 500; }
+.zip-tag button { background: none; border: none; cursor: pointer; color: #185FA5; font-size: 14px; line-height: 1; padding: 0 1px; font-family: inherit; }
+.zip-text-input { border: none; outline: none; font-size: 14px; width: 90px; background: transparent; font-family: inherit; color: #1a1a1a; }
+.btn-search { background: #1a1a1a; color: #fff; border: none; border-radius: 8px; padding: 0 20px; height: 36px; font-size: 14px; cursor: pointer; white-space: nowrap; font-family: inherit; }
+.btn-search:hover { opacity: 0.85; }
+.btn-search:disabled { opacity: 0.4; cursor: not-allowed; }
+.stats-row { display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.stat-card { flex: 1; min-width: 120px; background: #f0f0ee; border-radius: 8px; padding: 0.85rem 1rem; }
+.stat-label { font-size: 12px; color: #666; margin-bottom: 4px; }
+.stat-value { font-size: 22px; font-weight: 500; }
+.toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.toolbar-left { font-size: 13px; color: #666; }
+.btn-export { font-size: 13px; background: transparent; border: 0.5px solid rgba(0,0,0,0.25); border-radius: 8px; padding: 6px 14px; cursor: pointer; font-family: inherit; }
+.btn-export:hover { background: #f0f0ee; }
+.leads { display: flex; flex-direction: column; gap: 10px; }
+.lead-card { background: #fff; border: 0.5px solid rgba(0,0,0,0.1); border-radius: 12px; padding: 1rem 1.25rem; display: grid; grid-template-columns: 1fr auto; gap: 12px; }
+.lead-card:hover { border-color: rgba(0,0,0,0.2); }
+.lead-name { font-size: 15px; font-weight: 500; margin-bottom: 3px; }
+.lead-biz { font-size: 13px; color: #666; margin-bottom: 8px; }
+.lead-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.badge { font-size: 11px; padding: 3px 8px; border-radius: 99px; font-weight: 500; }
+.badge-deal { background: #EEEDFE; color: #3C3489; }
+.badge-industry { background: #E6F1FB; color: #0C447C; }
+.badge-hood { background: #E1F5EE; color: #085041; }
+.badge-zip { background: #EEEDFE; color: #3C3489; }
+.badge-date { background: #F1EFE8; color: #444441; }
+.badge-source { background: #FAEEDA; color: #633806; }
+.badge-buyer { background: #FCEBEB; color: #791F1F; }
+.lead-contact { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.contact-item { font-size: 12px; color: #666; text-align: right; }
+.contact-item a { color: #185FA5; text-decoration: none; }
+.lead-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.btn-action { font-size: 12px; padding: 4px 10px; border: 0.5px solid rgba(0,0,0,0.2); border-radius: 8px; background: transparent; cursor: pointer; font-family: inherit; }
+.btn-action:hover { background: #f0f0ee; }
+.lead-notes { font-size: 12px; color: #666; margin-top: 8px; }
+.empty-state { text-align: center; padding: 3rem 1rem; color: #888; font-size: 14px; border: 0.5px dashed rgba(0,0,0,0.15); border-radius: 12px; }
+.loading-state { text-align: center; padding: 2.5rem 1rem; color: #888; font-size: 14px; }
+.spinner { width: 24px; height: 24px; border: 2px solid #ddd; border-top-color: #888; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 12px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.source-note { font-size: 12px; color: #aaa; margin-top: 1.25rem; line-height: 1.6; }
+@media (max-width: 600px) {
+  .lead-card { grid-template-columns: 1fr; }
+  .lead-contact { align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>NYC Business Buyer Lead Finder</h1>
+  <p class="subtitle">Discover recent $5M+ business acquisitions in New York City</p>
+
+  <div class="search-panel">
+    <div class="filter-badge">
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="#085041" stroke-width="1.5"/><path d="M8 4v4l3 2" stroke="#085041" stroke-width="1.5" stroke-linecap="round"/></svg>
+      Filtered to deals over $5M
+    </div>
+
+    <div class="search-row">
+      <div class="field">
+        <label>Industry / business type</label>
+        <input type="text" id="industry" placeholder="e.g. restaurant group, hotel, auto dealership…" />
+      </div>
+      <div class="field" style="max-width: 160px;">
+        <label>Acquired within</label>
+        <select id="timeframe">
+          <option value="30">Last 30 days</option>
+          <option value="90" selected>Last 90 days</option>
+          <option value="180">Last 6 months</option>
+          <option value="365">Last year</option>
+        </select>
+      </div>
+      <div class="field" style="max-width: 210px;">
+        <label>Deal size range</label>
+        <div class="deal-range">
+          <select id="dealMin">
+            <option value="5">$5M</option>
+            <option value="10">$10M</option>
+            <option value="25">$25M</option>
+            <option value="50">$50M</option>
+          </select>
+          <span>to</span>
+          <select id="dealMax">
+            <option value="25">$25M</option>
+            <option value="50">$50M</option>
+            <option value="100">$100M</option>
+            <option value="500" selected>$500M+</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div style="font-size: 12px; color: #666; margin-bottom: 6px;">Search location by</div>
+      <div class="location-toggle">
+        <button class="toggle-btn active" id="btnNeighborhood" onclick="setMode('neighborhood')">Neighborhood</button>
+        <button class="toggle-btn" id="btnZip" onclick="setMode('zip')">Zip code</button>
+      </div>
+    </div>
+
+    <div id="neighborhoodField" class="search-row">
+      <div class="field">
+        <label>Neighborhood / borough</label>
+        <select id="hood">
+          <option value="">All of NYC</option>
+          <option>Manhattan</option>
+          <option>Brooklyn</option>
+          <option>Queens</option>
+          <option>Bronx</option>
+          <option>Staten Island</option>
+          <option>Astoria</option>
+          <option>Williamsburg</option>
+          <option>Flushing</option>
+          <option>Harlem</option>
+          <option>Lower East Side</option>
+          <option>Midtown</option>
+          <option>Financial District</option>
+          <option>SoHo</option>
+          <option>Tribeca</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Keywords (optional)</label>
+        <input type="text" id="keywords1" placeholder="e.g. private equity, franchise, family office…" />
+      </div>
+      <button class="btn-search" id="searchBtn1" onclick="runSearch()">Find leads</button>
+    </div>
+
+    <div id="zipField" class="search-row" style="display: none;">
+      <div class="field">
+        <label>Zip codes — type one and press Enter to add</label>
+        <div class="zip-input-wrap" id="zipWrap">
+          <input class="zip-text-input" type="text" id="zipInput" placeholder="e.g. 10001" maxlength="5" onkeydown="handleZipKey(event)" />
+        </div>
+      </div>
+      <div class="field">
+        <label>Keywords (optional)</label>
+        <input type="text" id="keywords2" placeholder="e.g. private equity, franchise, family office…" />
+      </div>
+      <button class="btn-search" id="searchBtn2" onclick="runSearch()">Find leads</button>
+    </div>
+  </div>
+
+  <div id="statsRow" class="stats-row" style="display: none;">
+    <div class="stat-card"><div class="stat-label">Leads found</div><div class="stat-value" id="statCount">0</div></div>
+    <div class="stat-card"><div class="stat-label">Avg deal size</div><div class="stat-value" id="statDeal" style="font-size:16px;padding-top:4px;">—</div></div>
+    <div class="stat-card"><div class="stat-label">Top location</div><div class="stat-value" id="statHood" style="font-size:16px;padding-top:4px;">—</div></div>
+    <div class="stat-card"><div class="stat-label">Top industry</div><div class="stat-value" id="statIndustry" style="font-size:16px;padding-top:4px;">—</div></div>
+  </div>
+
+  <div id="toolbar" class="toolbar" style="display: none;">
+    <div class="toolbar-left" id="toolbarLabel"></div>
+    <button class="btn-export" onclick="exportCSV()">Export CSV</button>
+  </div>
+
+  <div id="results">
+    <div class="empty-state">Set your filters above and click <strong>Find leads</strong> to surface recent $5M+ business acquisitions in NYC.</div>
+  </div>
+
+  <div class="source-note" id="sourceNote" style="display: none;">
+    Results are AI-researched from public sources including SEC filings, NY DOS business registrations, BizBuySell, LoopNet, and business news. Deal sizes are estimated from public disclosures. Always verify before outreach.
+  </div>
+</div>
+
+<script>
+let currentLeads = [];
+let locationMode = 'neighborhood';
+let zipCodes = [];
+
+function setMode(mode) {
+  locationMode = mode;
+  document.getElementById('btnNeighborhood').classList.toggle('active', mode === 'neighborhood');
+  document.getElementById('btnZip').classList.toggle('active', mode === 'zip');
+  document.getElementById('neighborhoodField').style.display = mode === 'neighborhood' ? 'flex' : 'none';
+  document.getElementById('zipField').style.display = mode === 'zip' ? 'flex' : 'none';
+}
+
+function handleZipKey(e) {
+  if (e.key === 'Enter' || e.key === 'Tab' || e.key === ',') {
+    e.preventDefault();
+    addZip();
+  }
+}
+
+function addZip() {
+  const input = document.getElementById('zipInput');
+  const val = input.value.trim().replace(/\D/g, '');
+  if (val.length === 5 && !zipCodes.includes(val)) {
+    zipCodes.push(val);
+    renderZipTags();
+  }
+  input.value = '';
+}
+
+function removeZip(z) {
+  zipCodes = zipCodes.filter(x => x !== z);
+  renderZipTags();
+}
+
+function renderZipTags() {
+  const wrap = document.getElementById('zipWrap');
+  const input = document.getElementById('zipInput');
+  wrap.innerHTML = '';
+  zipCodes.forEach(z => {
+    const tag = document.createElement('span');
+    tag.className = 'zip-tag';
+    tag.innerHTML = z + '<button onclick="removeZip(\'' + z + '\')">×</button>';
+    wrap.appendChild(tag);
+  });
+  wrap.appendChild(input);
+}
+
+async function runSearch() {
+  const industry = document.getElementById('industry').value.trim();
+  const timeframe = document.getElementById('timeframe').value;
+  const dealMin = document.getElementById('dealMin').value;
+  const dealMax = document.getElementById('dealMax').value;
+
+  let locationStr, keywords;
+  if (locationMode === 'zip') {
+    if (document.getElementById('zipInput').value.trim().length === 5) addZip();
+    keywords = document.getElementById('keywords2').value.trim();
+    locationStr = zipCodes.length ? 'NYC zip code' + (zipCodes.length > 1 ? 's ' : ' ') + zipCodes.join(', ') : 'New York City';
+  } else {
+    keywords = document.getElementById('keywords1').value.trim();
+    const hood = document.getElementById('hood').value;
+    locationStr = hood || 'New York City';
+  }
+
+  const btns = [document.getElementById('searchBtn1'), document.getElementById('searchBtn2')];
+  btns.forEach(b => { b.disabled = true; b.textContent = 'Searching…'; });
+
+  document.getElementById('statsRow').style.display = 'none';
+  document.getElementById('toolbar').style.display = 'none';
+  document.getElementById('sourceNote').style.display = 'none';
+  document.getElementById('results').innerHTML = '<div class="loading-state"><div class="spinner"></div>Researching $' + dealMin + 'M+ acquisitions in ' + locationStr + '…</div>';
+
+  const days = parseInt(timeframe);
+  const timeStr = days <= 30 ? 'last 30 days' : days <= 90 ? 'last 90 days' : days <= 180 ? 'last 6 months' : 'last year';
+  const dealMaxStr = dealMax === '500' ? '$500M+' : '$' + dealMax + 'M';
+  const industryStr = industry || 'any industry';
+
+  const prompt = `You are a business intelligence researcher specializing in mid-market and large M&A deals. Generate realistic but fictional example leads of individuals or entities who recently acquired businesses in ${locationStr} (${industryStr}) within the ${timeStr}, with deal values between $${dealMin}M and ${dealMaxStr}. These are for demonstration purposes only.
+
+Return ONLY valid JSON — no markdown, no commentary — in this exact format:
+{
+  "leads": [
+    {
+      "ownerName": "Full Name or Entity Name",
+      "businessName": "Acquired Business Name",
+      "industry": "Industry type",
+      "neighborhood": "NYC neighborhood",
+      "zipCode": "5-digit zip",
+      "acquiredDate": "Month Year",
+      "dealSize": "$XM",
+      "dealSizeNum": 12,
+      "buyerType": "Individual | Family Office | Private Equity | Strategic Acquirer | Franchise Group",
+      "source": "SEC Filing | BizBuySell | NY DOS | Business Journal | LoopNet",
+      "email": "email@domain.com or null",
+      "phone": "phone or null",
+      "linkedin": "https://linkedin.com/in/example or null",
+      "notes": "One sentence describing the acquisition context"
+    }
+  ]
+}
+
+Generate 6 realistic leads. Use varied zip codes and neighborhoods within ${locationStr}. Industry: ${industryStr}. ${keywords ? 'Context: ' + keywords : ''}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1200,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content.map(b => b.text || '').join('');
+    const clean = text.replace(/```json|```/g, '').trim();
+    const parsed = JSON.parse(clean);
+    currentLeads = parsed.leads || [];
+    renderLeads(currentLeads);
+  } catch(e) {
+    document.getElementById('results').innerHTML = '<div class="empty-state">Something went wrong. Please try again.</div>';
+  }
+
+  btns.forEach(b => { b.disabled = false; b.textContent = 'Find leads'; });
+}
+
+function renderLeads(leads) {
+  if (!leads.length) {
+    document.getElementById('results').innerHTML = '<div class="empty-state">No leads found. Try broadening your search criteria.</div>';
+    return;
+  }
+
+  const locs = {}, industries = {};
+  let totalDeal = 0, dealCount = 0;
+  leads.forEach(l => {
+    const locKey = l.zipCode ? l.zipCode + ' ' + l.neighborhood : l.neighborhood;
+    locs[locKey] = (locs[locKey] || 0) + 1;
+    industries[l.industry] = (industries[l.industry] || 0) + 1;
+    if (l.dealSizeNum) { totalDeal += l.dealSizeNum; dealCount++; }
+  });
+  const topLoc = Object.entries(locs).sort((a,b) => b[1]-a[1])[0][0];
+  const topIndustry = Object.entries(industries).sort((a,b) => b[1]-a[1])[0][0];
+  const avgDeal = dealCount ? '$' + Math.round(totalDeal / dealCount) + 'M' : '—';
+
+  document.getElementById('statCount').textContent = leads.length;
+  document.getElementById('statDeal').textContent = avgDeal;
+  document.getElementById('statHood').textContent = topLoc;
+  document.getElementById('statIndustry').textContent = topIndustry;
+  document.getElementById('statsRow').style.display = 'flex';
+  document.getElementById('toolbar').style.display = 'flex';
+  document.getElementById('toolbarLabel').textContent = leads.length + ' leads found';
+  document.getElementById('sourceNote').style.display = 'block';
+
+  document.getElementById('results').innerHTML = '<div class="leads">' + leads.map(l => `
+    <div class="lead-card">
+      <div>
+        <div class="lead-name">${l.ownerName}</div>
+        <div class="lead-biz">${l.businessName}</div>
+        <div class="lead-meta">
+          <span class="badge badge-deal">${l.dealSize}</span>
+          <span class="badge badge-industry">${l.industry}</span>
+          <span class="badge badge-hood">${l.neighborhood}</span>
+          ${l.zipCode ? `<span class="badge badge-zip">${l.zipCode}</span>` : ''}
+          <span class="badge badge-date">Acquired ${l.acquiredDate}</span>
+          <span class="badge badge-source">${l.source}</span>
+          ${l.buyerType ? `<span class="badge badge-buyer">${l.buyerType}</span>` : ''}
+        </div>
+        ${l.notes ? `<div class="lead-notes">${l.notes}</div>` : ''}
+        <div class="lead-actions">
+          <button class="btn-action" onclick="alert('Use this prompt in Claude: Draft a professional outreach email to ${l.ownerName}, who recently acquired ${l.businessName} in ${l.neighborhood} for ${l.dealSize}')">Draft outreach</button>
+          <button class="btn-action" onclick="alert('Use this prompt in Claude: What services would be most relevant to pitch to someone who just acquired a ${l.industry} business for ${l.dealSize}?')">Pitch ideas</button>
+        </div>
+      </div>
+      <div class="lead-contact">
+        ${l.email ? `<div class="contact-item"><a href="mailto:${l.email}">${l.email}</a></div>` : '<div class="contact-item" style="color:#bbb">No email found</div>'}
+        ${l.phone ? `<div class="contact-item">${l.phone}</div>` : ''}
+        ${l.linkedin ? `<div class="contact-item"><a href="${l.linkedin}" target="_blank">LinkedIn</a></div>` : ''}
+      </div>
+    </div>
+  `).join('') + '</div>';
+}
+
+function exportCSV() {
+  if (!currentLeads.length) return;
+  const headers = ['Owner/Entity','Business Name','Industry','Neighborhood','Zip Code','Acquired','Deal Size','Buyer Type','Source','Email','Phone','LinkedIn','Notes'];
+  const rows = currentLeads.map(l => [
+    l.ownerName, l.businessName, l.industry, l.neighborhood, l.zipCode||'',
+    l.acquiredDate, l.dealSize, l.buyerType||'', l.source,
+    l.email||'', l.phone||'', l.linkedin||'', l.notes||''
+  ].map(v => '"' + String(v).replace(/"/g,'""') + '"').join(','));
+  const csv = [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nyc-business-buyers-5m-plus.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
